@@ -1,0 +1,59 @@
+╔══════════════════════════════════════════════════════════════╗
+║           SisFactura Pro — Instalación en PC                 ║
+║                    (100% OFFLINE)                            ║
+╚══════════════════════════════════════════════════════════════╝
+
+Esta versión NO requiere internet para funcionar.
+Todos los datos se guardan en tu navegador (localStorage).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  OPCIÓN A — INSTALAR COMO APP DE ESCRITORIO
+  (Recomendado — aparece en el menú inicio)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Copia esta carpeta completa a una ubicación permanente
+   Ejemplo: C:\Apps\SisFactura\  o  /home/usuario/SisFactura/
+
+2. Abre Google Chrome o Microsoft Edge
+
+3. Arrastra el archivo "index.html" al navegador
+   O escribe en la barra de dirección:
+   file:///C:/Apps/SisFactura/index.html
+
+4. Busca el ícono de instalación en la barra de dirección:
+   Chrome: ícono de pantalla con flecha (⊞) a la derecha
+   Edge:   ícono de "+" o "Instalar aplicación"
+
+5. Haz clic → "Instalar" → ¡Listo!
+   La app aparecerá en tu escritorio y menú inicio.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  OPCIÓN B — USAR SIN INSTALAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Solo abre "index.html" con Chrome o Edge.
+Funciona sin instalación, sin internet, sin nada adicional.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  IMPORTANTE — RESPALDO DE DATOS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+• Los datos se guardan en el perfil del navegador.
+• NO borres los datos del navegador / caché de este sitio.
+• Si cambias de PC, usa la función Exportar dentro de la app.
+• Navegadores compatibles: Chrome 80+, Edge 80+, Firefox 75+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ESTRUCTURA DE ARCHIVOS (NO MOVER NI BORRAR)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SisFactura/
+├── index.html       ← App principal (abrir esto)
+├── manifest.json    ← Configuración PWA
+├── sw.js            ← Caché offline
+├── icons/
+│   ├── icon-192.png
+│   └── icon-512.png
+└── INSTALAR.txt     ← Este archivo
+
+SisFactura Pro v2.0 — Versión Offline

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SisFactura Pro</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00d4aa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SisFactura Pro">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="Sistema de Facturación Empresarial">
+<meta name="application-name" content="SisFactura Pro">
+<style>
+  /* Offline font substitution: Georgia → DM Serif Display, system-ui → DM Sans */
+  @font-face {
+    font-family: 'DM Serif Display';
+    src: local('Georgia'), local('Times New Roman');
+    font-weight: normal;
+  }
+  @font-face {
+    font-family: 'DM Sans';
+    src: local('Segoe UI'), local('Helvetica Neue'), local('Arial');
+    font-weight: 300 700;
+  }
+</style>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4aa;
+    --accent2: #ff6b35;
+    --accent3: #6c63ff;
+    --text: #e8edf5;
+    --text-muted: #64748b;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f59e0b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow:hidden; }
+
+  /* LOGIN */
+  #loginScreen {
+    position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; z-index:1000;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(0,212,170,0.08) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(108,99,255,0.08) 0%, transparent 60%);
+  }
+  .login-box {
+    width:420px; background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:48px 40px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .login-logo { text-align:center; margin-bottom:32px; }
+  .login-logo h1 { font-family:'DM Serif Display'; font-size:32px; color:var(--accent); letter-spacing:-1px; }
+  .login-logo p { color:var(--text-muted); font-size:13px; margin-top:4px; }
+  .form-group { margin-bottom:20px; }
+  .form-group label { display:block; font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px; }
+  .form-group input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px 16px; color:var(--text); font-family:'DM Sans'; font-size:15px; transition:border-color 0.2s; outline:none; }
+  .form-group input:focus { border-color:var(--accent); }
+  .btn-login { width:100%; background:var(--accent); color:#000; border:none; border-radius:12px; padding:15px; font-family:'DM Sans'; font-size:15px; font-weight:700; cursor:pointer; transition:all 0.2s; margin-top:8px; }
+  .btn-login:hover { background:#00f0c0; transform:translateY(-1px); }
+  .login-hint { text-align:center; margin-top:20px; font-size:12px; color:var(--text-muted); }
+
+  /* LAYOUT */
+  #app { display:none; height:100vh; flex-direction:column; }
+  .topbar { height:60px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 24px; gap:16px; flex-shrink:0; }
+  .topbar-logo { font-family:'DM Serif Display'; font-size:20px; color:var(--accent); flex:1; }
+  .topbar-user { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--text-muted); }
+  .topbar-user .avatar { width:32px; height:32px; border-radius:50%; background:var(--accent); color:#000; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; }
+  .main-layout { display:flex; flex:1; overflow:hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width:220px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; flex-shrink:0; overflow-y:auto; }
+  .nav-section { padding:16px 12px 8px; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); }
+  .nav-item { display:flex; align-items:center; gap:12px; padding:11px 16px; margin:2px 8px; border-radius:10px; cursor:pointer; font-size:14px; color:var(--text-muted); transition:all 0.15s; }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:rgba(0,212,170,0.1); color:var(--accent); }
+  .nav-item .icon { font-size:18px; flex-shrink:0; }
+  .sidebar-logout { margin-top:auto; padding:16px 8px; border-top:1px solid var(--border); }
+
+  /* CONTENT */
+  .content { flex:1; overflow-y:auto; padding:28px; background: radial-gradient(ellipse at top right, rgba(0,212,170,0.03) 0%, transparent 50%); }
+  .page { display:none; }
+  .page.active { display:block; }
+  .page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; }
+  .page-title { font-family:'DM Serif Display'; font-size:28px; }
+  .page-sub { color:var(--text-muted); font-size:14px; margin-top:2px; }
+
+  /* BUTTONS */
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; font-family:'DM Sans'; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.15s; border:none; }
+  .btn-primary { background:var(--accent); color:#000; }
+  .btn-primary:hover { background:#00f0c0; transform:translateY(-1px); }
+  .btn-danger { background:rgba(239,68,68,0.15); color:var(--danger); border:1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background:rgba(239,68,68,0.25); }
+  .btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-sm { padding:6px 12px; font-size:12px; }
+
+  /* CARDS / STATS */
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:28px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; position:relative; overflow:hidden; }
+  .stat-card::before { content:''; position:absolute; top:0; right:0; width:80px; height:80px; border-radius:50%; opacity:0.08; transform:translate(20px,-20px); }
+  .stat-card.green::before { background:var(--accent); }
+  .stat-card.orange::before { background:var(--accent2); }
+  .stat-card.purple::before { background:var(--accent3); }
+  .stat-card.red::before { background:var(--danger); }
+  .stat-label { font-size:12px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.08em; }
+  .stat-value { font-family:'DM Serif Display'; font-size:30px; margin:8px 0 4px; }
+  .stat-card.green .stat-value { color:var(--accent); }
+  .stat-card.orange .stat-value { color:var(--accent2); }
+  .stat-card.purple .stat-value { color:var(--accent3); }
+  .stat-card.red .stat-value { color:var(--danger); }
+  .stat-delta { font-size:12px; color:var(--text-muted); }
+
+  /* TABLE */
+  .table-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+  .table-header { padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+  .table-title { font-weight:600; font-size:15px; }
+  table { width:100%; border-collapse:collapse; }
+  thead th { padding:12px 16px; text-align:left; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); border-bottom:1px solid var(--border); background:var(--surface2); }
+  tbody tr { border-bottom:1px solid rgba(30,45,69,0.5); transition:background 0.1s; }
+  tbody tr:last-child { border-bottom:none; }
+  tbody tr:hover { background:var(--surface2); }
+  tbody td { padding:13px 16px; font-size:14px; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+  .badge-green { background:rgba(34,197,94,0.15); color:var(--success); }
+  .badge-yellow { background:rgba(245,158,11,0.15); color:var(--warning); }
+  .badge-red { background:rgba(239,68,68,0.15); color:var(--danger); }
+  .badge-blue { background:rgba(108,99,255,0.15); color:var(--accent3); }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); display:none; align-items:center; justify-content:center; z-index:500; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:20px; width:560px; max-height:85vh; overflow-y:auto; box-shadow:0 40px 80px rgba(0,0,0,0.5); }
+  .modal-header { padding:24px 24px 0; display:flex; align-items:center; justify-content:space-between; }
+  .modal-header h3 { font-family:'DM Serif Display'; font-size:22px; }
+  .modal-close { background:none; border:none; color:var(--text-muted); font-size:22px; cursor:pointer; padding:4px 8px; border-radius:8px; }
+  .modal-close:hover { background:var(--surface2); color:var(--text); }
+  .modal-body { padding:24px; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px; }
+  .field input, .field select, .field textarea { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:11px 14px; color:var(--text); font-family:'DM Sans'; font-size:14px; outline:none; transition:border-color 0.2s; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color:var(--accent); }
+  .field select option { background:var(--surface); }
+  .modal-footer { padding:0 24px 24px; display:flex; gap:10px; justify-content:flex-end; }
+
+  /* VENTA ESPECIAL */
+  .venta-items { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .venta-item-row { display:grid; grid-template-columns:1fr 80px 100px auto; gap:8px; align-items:center; margin-bottom:8px; }
+  .total-box { background:rgba(0,212,170,0.08); border:1px solid rgba(0,212,170,0.2); border-radius:12px; padding:16px; text-align:right; }
+  .total-box .total-label { font-size:12px; color:var(--text-muted); }
+  .total-box .total-amount { font-family:'DM Serif Display'; font-size:32px; color:var(--accent); }
+
+  /* CHART */
+  .chart-container { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:28px; }
+  .chart-title { font-weight:600; font-size:15px; margin-bottom:20px; }
+  .bar-chart { display:flex; align-items:flex-end; gap:8px; height:160px; }
+  .bar-wrap { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
+  .bar { width:100%; border-radius:6px 6px 0 0; transition:height 0.5s ease; min-height:4px; }
+  .bar.income { background:linear-gradient(to top, var(--accent), rgba(0,212,170,0.4)); }
+  .bar.expense { background:linear-gradient(to top, var(--accent2), rgba(255,107,53,0.4)); }
+  .bar-label { font-size:10px; color:var(--text-muted); }
+  .chart-legend { display:flex; gap:20px; margin-top:12px; }
+  .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); }
+  .legend-dot { width:10px; height:10px; border-radius:3px; }
+
+  /* SEARCH */
+  .search-input { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:9px 14px; color:var(--text); font-family:'DM Sans'; font-size:14px; outline:none; width:220px; }
+  .search-input:focus { border-color:var(--accent); }
+
+  .empty-state { text-align:center; padding:48px; color:var(--text-muted); }
+  .empty-state .icon { font-size:48px; margin-bottom:12px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:24px; right:24px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 20px; font-size:14px; transform:translateY(100px); opacity:0; transition:all 0.3s; z-index:9999; box-shadow:0 20px 40px rgba(0,0,0,0.3); }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { border-color:var(--accent); }
+  #toast.error { border-color:var(--danger); }
+
+  /* PRINT PREVIEW MODAL */
+  .print-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); display:none; align-items:flex-start; justify-content:center; z-index:800; overflow-y:auto; padding:32px 16px; }
+  .print-modal-overlay.open { display:flex; }
+  .print-toolbar { position:sticky; top:0; z-index:10; background:rgba(10,15,30,0.95); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; border-radius:16px 16px 0 0; }
+  .print-toolbar h4 { font-size:15px; font-weight:600; }
+  .print-toolbar-actions { display:flex; gap:10px; align-items:center; }
+  .btn-print { background:#1a56db; color:#fff; border:none; border-radius:10px; padding:10px 20px; font-family:'DM Sans'; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:8px; transition:all 0.15s; }
+  .btn-print:hover { background:#1e40af; transform:translateY(-1px); }
+
+  /* A4 PAPER */
+  .paper {
+    width:794px; min-height:1123px; background:#fff; color:#1a1a2e;
+    border-radius:0 0 8px 8px; padding:60px 64px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5);
+    font-family:'DM Sans',sans-serif;
+  }
+  .paper-header { border-bottom:3px solid #1a2235; padding-bottom:24px; margin-bottom:28px; display:flex; justify-content:space-between; align-items:flex-start; }
+  .paper-logo { font-family:'DM Serif Display'; font-size:28px; color:#0a0f1e; }
+  .paper-logo span { color:#00b894; }
+  .paper-meta { text-align:right; font-size:12px; color:#64748b; line-height:1.8; }
+  .paper-meta strong { color:#1a1a2e; font-size:14px; }
+  .paper-title { font-family:'DM Serif Display'; font-size:22px; color:#1a1a2e; margin-bottom:6px; }
+  .paper-period { font-size:13px; color:#64748b; margin-bottom:28px; font-weight:500; letter-spacing:0.04em; }
+  .paper-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:32px; }
+  .paper-stat { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; text-align:center; }
+  .paper-stat-label { font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; }
+  .paper-stat-value { font-family:'DM Serif Display'; font-size:20px; color:#0f172a; margin-top:4px; }
+  .paper-stat.highlight { background:#0a0f1e; border-color:#0a0f1e; }
+  .paper-stat.highlight .paper-stat-label { color:#64748b; }
+  .paper-stat.highlight .paper-stat-value { color:#00d4aa; }
+  .paper-section { margin-bottom:28px; }
+  .paper-section-title { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:#64748b; border-bottom:1px solid #e2e8f0; padding-bottom:8px; margin-bottom:14px; }
+  .paper table { width:100%; border-collapse:collapse; font-size:13px; }
+  .paper thead th { background:#f1f5f9; padding:10px 12px; text-align:left; font-size:11px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.06em; border-bottom:2px solid #e2e8f0; }
+  .paper tbody tr { border-bottom:1px solid #f1f5f9; }
+  .paper tbody tr:last-child { border-bottom:none; }
+  .paper tbody td { padding:10px 12px; color:#334155; }
+  .paper tbody tr:nth-child(even) { background:#fafbfc; }
+  .paper-total-row { background:#0a0f1e !important; }
+  .paper-total-row td { color:#fff !important; font-weight:700; padding:12px !important; }
+  .paper-total-row td:last-child { color:#00d4aa !important; font-size:15px; }
+  .paper-footer { margin-top:40px; padding-top:20px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; }
+  .paper-sig { text-align:center; }
+  .paper-sig-line { width:160px; border-top:1px solid #94a3b8; margin:28px auto 6px; }
+  .paper-sig-label { font-size:11px; color:#64748b; }
+  .no-data-paper { text-align:center; padding:24px; color:#94a3b8; font-size:13px; border:1px dashed #e2e8f0; border-radius:8px; }
+
+  @media print {
+    body > *:not(#printFrame) { display:none !important; }
+    #printFrame { display:block !important; position:fixed; inset:0; z-index:99999; background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <h1>SisFactura Pro</h1>
+      <p>Sistema de Facturación Empresarial</p>
+    </div>
+    <div class="form-group">
+      <label>Usuario</label>
+      <input type="text" id="loginUser" placeholder="admin" value="admin">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" id="loginPass" placeholder="••••••••" value="1234">
+    </div>
+    <button class="btn-login" onclick="doLogin()">Iniciar Sesión →</button>
+    <p class="login-hint">Usuario: admin | Contraseña: 1234</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">SisFactura Pro</div>
+    <span style="font-size:13px;color:var(--text-muted);" id="dateDisplay"></span>
+    <div class="topbar-user">
+      <div class="avatar">A</div>
+      <span>Admin</span>
+    </div>
+  </div>
+  <div class="main-layout">
+    <div class="sidebar">
+      <div class="nav-section">Principal</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('ventas')"><span class="icon">🧾</span>Ventas</div>
+      <div class="nav-section">Inventario</div>
+      <div class="nav-item" onclick="showPage('inventario')"><span class="icon">📦</span>Inventario</div>
+      <div class="nav-item" onclick="showPage('stock')"><span class="icon">🏷️</span>Stock</div>
+      <div class="nav-section">Finanzas</div>
+      <div class="nav-item" onclick="showPage('compras')"><span class="icon">🛒</span>Compras</div>
+      <div class="nav-item" onclick="showPage('gastos')"><span class="icon">💸</span>Gastos</div>
+      <div class="nav-item" onclick="showPage('reporte')"><span class="icon">📈</span>Reportes</div>
+      <div class="sidebar-logout">
+        <div class="nav-item" onclick="doLogout()" style="color:var(--danger)"><span class="icon">🚪</span>Cerrar Sesión</div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Dashboard</div>
+            <div class="page-sub">Resumen general del negocio</div>
+          </div>
+        </div>
+        <div class="stats-grid" id="dashStats"></div>
+        <div class="chart-container">
+          <div class="chart-title">Ventas vs Compras — Últimos 6 meses</div>
+          <div class="bar-chart" id="barChart"></div>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Ventas</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>Compras</div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><span class="table-title">Últimas Ventas</span></div>
+          <table><thead><tr><th>Factura</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead>
+          <tbody id="dashVentasTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- VENTAS -->
+      <div id="page-ventas" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Ventas</div><div class="page-sub">Gestión de facturas de venta</div></div>
+          <button class="btn btn-primary" onclick="openModal('modalVenta')">+ Nueva Venta</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Historial de Ventas</span>
+            <input class="search-input" placeholder="🔍 Buscar..." oninput="filterTable('ventasTable',this.value)">
+          </div>
+          <table><thead><tr><th>Factura</th><th>Cliente</th><th>Fecha</th><th>Artículos</th><th>Total</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody id="ventasTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- INVENTARIO -->
+      <div id="page-inventario" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Inventario</div><div class="page-sub">Catálogo de productos</div></div>
+          <div style="display:flex;gap:10px">
+            <button class="btn" style="background:#16a34a;color:#fff" onclick="exportarInventarioExcel()">📊 Exportar Excel</button>
+            <button class="btn btn-primary" onclick="openModal('modalProducto')">+ Nuevo Producto</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Productos</span>
+            <input class="search-input" placeholder="🔍 Buscar..." oninput="filterTable('inventarioTable',this.value)">
+          </div>
+          <table><thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Precio Costo</th><th>Precio Venta</th><th>Stock</th><th>Acción</th></tr></thead>
+          <tbody id="inventarioTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- STOCK -->
+      <div id="page-stock" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Stock</div><div class="page-sub">Control de niveles de inventario</div></div>
+        </div>
+        <div class="stats-grid" id="stockStats"></div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Estado del Inventario</span>
+            <input class="search-input" placeholder="🔍 Buscar producto..." oninput="filterTable('stockTable',this.value)">
+          </div>
+          <table><thead><tr><th>Producto</th><th>Categoría</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Precio Venta</th><th>Valor Total</th><th>Estado</th></tr></thead>
+          <tbody id="stockTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- COMPRAS -->
+      <div id="page-compras" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Compras</div><div class="page-sub">Órdenes de compra a proveedores</div></div>
+          <button class="btn btn-primary" onclick="openModal('modalCompra')">+ Nueva Compra</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Historial de Compras</span>
+            <input class="search-input" placeholder="🔍 Buscar..." oninput="filterTable('comprasTable',this.value)">
+          </div>
+          <table><thead><tr><th>Orden</th><th>Proveedor</th><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Total</th><th>Acción</th></tr></thead>
+          <tbody id="comprasTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- GASTOS -->
+      <div id="page-gastos" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Gastos</div><div class="page-sub">Control de gastos operativos</div></div>
+          <button class="btn btn-primary" onclick="openModal('modalGasto')">+ Nuevo Gasto</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <span class="table-title">Registro de Gastos</span>
+            <input class="search-input" placeholder="🔍 Buscar..." oninput="filterTable('gastosTable',this.value)">
+          </div>
+          <table><thead><tr><th>Descripción</th><th>Categoría</th><th>Fecha</th><th>Monto</th><th>Acción</th></tr></thead>
+          <tbody id="gastosTable"></tbody></table>
+        </div>
+      </div>
+
+      <!-- REPORTE -->
+      <div id="page-reporte" class="page">
+        <div class="page-header">
+          <div><div class="page-title">Reportes Mensuales</div><div class="page-sub">Análisis financiero mensual</div></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <select id="reporteMes" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'DM Sans';font-size:14px;outline:none;" onchange="renderReporte()">
+              <option value="0">Enero</option><option value="1">Febrero</option><option value="2">Marzo</option>
+              <option value="3">Abril</option><option value="4">Mayo</option><option value="5">Junio</option>
+              <option value="6">Julio</option><option value="7">Agosto</option><option value="8">Septiembre</option>
+              <option value="9">Octubre</option><option value="10">Noviembre</option><option value="11">Diciembre</option>
+            </select>
+            <select id="reporteAnio" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'DM Sans';font-size:14px;outline:none;" onchange="renderReporte()"></select>
+            <button class="btn btn-primary" onclick="openPrintPreview('completo')">🖨️ Imprimir Informe Completo</button>
+          </div>
+        </div>
+        <div class="stats-grid" id="reporteStats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="table-card">
+            <div class="table-header">
+              <span class="table-title">📈 Ventas del Mes</span>
+              <button class="btn btn-secondary btn-sm" onclick="openPrintPreview('ventas')">🖨️ Imprimir</button>
+            </div>
+            <table><thead><tr><th>Factura</th><th>Cliente</th><th>Artículos</th><th>Total</th><th>Estado</th></tr></thead>
+            <tbody id="reporteVentasTable"></tbody></table>
+          </div>
+          <div class="table-card">
+            <div class="table-header">
+              <span class="table-title">🛒 Compras del Mes</span>
+              <button class="btn btn-secondary btn-sm" onclick="openPrintPreview('compras')">🖨️ Imprimir</button>
+            </div>
+            <table><thead><tr><th>Orden</th><th>Proveedor</th><th>Producto</th><th>Cant.</th><th>Total</th></tr></thead>
+            <tbody id="reporteComprasTable"></tbody></table>
+          </div>
+        </div>
+        <div class="table-card" style="margin-top:20px;">
+          <div class="table-header">
+            <span class="table-title">💸 Gastos del Mes</span>
+            <button class="btn btn-secondary btn-sm" onclick="openPrintPreview('gastos')">🖨️ Imprimir</button>
+          </div>
+          <table><thead><tr><th>Descripción</th><th>Categoría</th><th>Fecha</th><th>Monto</th></tr></thead>
+          <tbody id="reporteGastosTable"></tbody></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VENTA -->
+<div class="modal-overlay" id="modalVenta">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nueva Venta</h3>
+      <button class="modal-close" onclick="closeModal('modalVenta')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field"><label>Cliente</label><input type="text" id="v-cliente" placeholder="Nombre del cliente"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="v-fecha"></div>
+      </div>
+      <div class="venta-items">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:13px;">Artículos</strong>
+          <button class="btn btn-secondary btn-sm" onclick="addItemVenta()">+ Agregar</button>
+        </div>
+        <div id="ventaItems"></div>
+      </div>
+      <div class="total-box">
+        <div class="total-label">TOTAL A COBRAR</div>
+        <div class="total-amount" id="ventaTotal">RD$ 0.00</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalVenta')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveVenta()">Guardar Venta ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUCTO -->
+<div class="modal-overlay" id="modalProducto">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo Producto</h3>
+      <button class="modal-close" onclick="closeModal('modalProducto')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field"><label>Código</label><input type="text" id="p-codigo" placeholder="PRD-001"></div>
+        <div class="field"><label>Categoría</label>
+          <select id="p-cat"><option>Electrónica</option><option>Ropa</option><option>Alimentos</option><option>Ferretería</option><option>Otro</option></select>
+        </div>
+      </div>
+      <div class="field"><label>Nombre del Producto</label><input type="text" id="p-nombre" placeholder="Ej: Televisor 42 pulgadas"></div>
+      <div class="form-row">
+        <div class="field"><label>Precio Costo (RD$)</label><input type="number" id="p-costo" placeholder="0.00"></div>
+        <div class="field"><label>Precio Venta (RD$)</label><input type="number" id="p-precio" placeholder="0.00"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Stock Inicial</label><input type="number" id="p-stock" placeholder="0"></div>
+        <div class="field"><label>Stock Mínimo</label><input type="number" id="p-stockmin" placeholder="5"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalProducto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProducto()">Guardar Producto ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COMPRA -->
+<div class="modal-overlay" id="modalCompra">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nueva Compra</h3>
+      <button class="modal-close" onclick="closeModal('modalCompra')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="field"><label>Proveedor</label><input type="text" id="c-proveedor" placeholder="Nombre del proveedor"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="c-fecha"></div>
+      </div>
+      <div class="field"><label>Producto</label>
+        <select id="c-producto"><option value="">-- Seleccionar --</option></select>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>Cantidad</label><input type="number" id="c-cantidad" placeholder="0" oninput="calcCompra()"></div>
+        <div class="field"><label>Precio Unitario (RD$)</label><input type="number" id="c-precio" placeholder="0.00" oninput="calcCompra()"></div>
+      </div>
+      <div class="total-box">
+        <div class="total-label">TOTAL COMPRA</div>
+        <div class="total-amount" id="compraTotal">RD$ 0.00</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalCompra')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveCompra()">Registrar Compra ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GASTO -->
+<div class="modal-overlay" id="modalGasto">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo Gasto</h3>
+      <button class="modal-close" onclick="closeModal('modalGasto')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field"><label>Descripción</label><input type="text" id="g-desc" placeholder="Ej: Pago de electricidad"></div>
+      <div class="form-row">
+        <div class="field"><label>Categoría</label>
+          <select id="g-cat"><option>Servicios</option><option>Nómina</option><option>Alquiler</option><option>Transporte</option><option>Marketing</option><option>Otro</option></select>
+        </div>
+        <div class="field"><label>Fecha</label><input type="date" id="g-fecha"></div>
+      </div>
+      <div class="field"><label>Monto (RD$)</label><input type="number" id="g-monto" placeholder="0.00"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalGasto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveGasto()">Guardar Gasto ✓</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- PRINT PREVIEW MODAL -->
+<div class="print-modal-overlay" id="printPreviewModal">
+  <div style="width:794px;min-width:794px;">
+    <div class="print-toolbar">
+      <h4 id="printToolbarTitle">Vista Previa de Impresión</h4>
+      <div class="print-toolbar-actions">
+        <button class="btn btn-secondary" onclick="closePrintPreview()">✕ Cerrar</button>
+        <button class="btn-print" onclick="doPrint()">🖨️ Imprimir / Guardar PDF</button>
+      </div>
+    </div>
+    <div class="paper" id="printPaperContent"></div>
+  </div>
+</div>
+
+<script>
+// ============ DATA ============
+let DB = {
+  ventas: [],
+  productos: [],
+  compras: [],
+  gastos: []
+};
+
+// Seed data
+function initData() {
+  const today = new Date();
+  const fmt = d => d.toISOString().split('T')[0];
+  const m = (delta) => { let d=new Date(); d.setMonth(d.getMonth()+delta); return d; };
+
+  DB.productos = [
+    {id:1, codigo:'PRD-001', nombre:'Televisor Samsung 42"', categoria:'Electrónica', costo:12000, precio:18500, stock:15, stockMin:3},
+    {id:2, codigo:'PRD-002', nombre:'Nevera LG 18 pies', categoria:'Electrónica', costo:22000, precio:31000, stock:8, stockMin:2},
+    {id:3, codigo:'PRD-003', nombre:'Camisa Oxford', categoria:'Ropa', costo:450, precio:850, stock:40, stockMin:10},
+    {id:4, codigo:'PRD-004', nombre:'Pantalón Chino', categoria:'Ropa', costo:600, precio:1100, stock:3, stockMin:8},
+    {id:5, codigo:'PRD-005', nombre:'Arroz Moro 5lb', categoria:'Alimentos', costo:120, precio:200, stock:100, stockMin:20},
+    {id:6, codigo:'PRD-006', nombre:'Taladro Bosch', categoria:'Ferretería', costo:3500, precio:5800, stock:6, stockMin:3},
+  ];
+
+  const months = [0,-1,-2,-3,-4,-5];
+  let vid=1, cid=1, gid=1;
+  const clientes = ['María González','Carlos Pérez','Ana Sánchez','Pedro Rodríguez','Luisa Martínez','Juan García'];
+  const proveedores = ['Distribuidora XYZ','Importadora ABC','Proveedor Nacional','Global Trade RD'];
+  const stats = [200,250,480,210,310,180];
+  months.forEach((mo,i) => {
+    let base = new Date(); base.setMonth(base.getMonth()+mo);
+    for(let j=0;j<3;j++){
+      let items = [{producto:DB.productos[j%6].nombre, cantidad:Math.ceil(Math.random()*3+1), precio:DB.productos[j%6].precio}];
+      let total = items.reduce((s,it)=>s+it.cantidad*it.precio,0);
+      let d=new Date(base); d.setDate(Math.ceil(Math.random()*25+1));
+      DB.ventas.push({id:vid++, factura:`FAC-${String(vid-1).padStart(4,'0')}`, cliente:clientes[(vid+j)%6], fecha:fmt(d), items, total, estado:Math.random()>0.2?'Pagado':'Pendiente'});
+    }
+    let pd = new Date(base); pd.setDate(10);
+    DB.compras.push({id:cid++, orden:`ORD-${String(cid-1).padStart(4,'0')}`, proveedor:proveedores[cid%4], fecha:fmt(pd), producto:DB.productos[cid%6].nombre, cantidad:10+cid, precioUnit:DB.productos[cid%6].costo, total:(10+cid)*DB.productos[cid%6].costo});
+    let gd = new Date(base); gd.setDate(5);
+    DB.gastos.push({id:gid++, desc:'Pago de electricidad', categoria:'Servicios', fecha:fmt(gd), monto:stats[i]});
+    let gd2 = new Date(base); gd2.setDate(15);
+    DB.gastos.push({id:gid++, desc:'Nómina personal', categoria:'Nómina', fecha:fmt(gd2), monto:8500});
+  });
+}
+
+// ============ AUTH ============
+function doLogin(){
+  const u=document.getElementById('loginUser').value;
+  const p=document.getElementById('loginPass').value;
+  if(u==='admin'&&p==='1234'){
+    document.getElementById('loginScreen').style.opacity='0';
+    document.getElementById('loginScreen').style.transition='opacity 0.4s';
+    setTimeout(()=>{
+      document.getElementById('loginScreen').style.display='none';
+      document.getElementById('app').style.display='flex';
+      renderAll();
+    },400);
+  } else { showToast('Usuario o contraseña incorrectos','error'); }
+}
+function doLogout(){
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginScreen').style.opacity='1';
+}
+
+// ============ NAVIGATION ============
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  if(id==='dashboard') renderDashboard();
+  if(id==='ventas') renderVentas();
+  if(id==='inventario') renderInventario();
+  if(id==='stock') renderStock();
+  if(id==='compras') renderCompras();
+  if(id==='gastos') renderGastos();
+  if(id==='reporte') renderReporte();
+}
+
+// ============ MODALS ============
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id==='modalVenta'){ document.getElementById('v-fecha').value=new Date().toISOString().split('T')[0]; document.getElementById('ventaItems').innerHTML=''; addItemVenta(); calcVentaTotal(); }
+  if(id==='modalCompra'){ document.getElementById('c-fecha').value=new Date().toISOString().split('T')[0]; populateProductoSelect(); }
+  if(id==='modalGasto'){ document.getElementById('g-fecha').value=new Date().toISOString().split('T')[0]; }
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+// ============ RENDER ============
+function fmt(n){ return 'RD$ '+Number(n).toLocaleString('es-DO',{minimumFractionDigits:2}); }
+function renderAll(){ renderDashboard(); renderVentas(); renderInventario(); renderStock(); renderCompras(); renderGastos(); renderReporte(); }
+
+function renderDashboard(){
+  const totalVentas = DB.ventas.reduce((s,v)=>s+v.total,0);
+  const totalCompras = DB.compras.reduce((s,c)=>s+c.total,0);
+  const totalGastos = DB.gastos.reduce((s,g)=>s+g.monto,0);
+  const utilidad = totalVentas - totalCompras - totalGastos;
+  const stats = [
+    {label:'Ventas Totales', value:fmt(totalVentas), cls:'green', delta:`${DB.ventas.length} facturas`},
+    {label:'Compras Totales', value:fmt(totalCompras), cls:'orange', delta:`${DB.compras.length} órdenes`},
+    {label:'Gastos Totales', value:fmt(totalGastos), cls:'red', delta:`${DB.gastos.length} registros`},
+    {label:'Utilidad Neta', value:fmt(utilidad), cls:'purple', delta:'Ventas - Compras - Gastos'},
+  ];
+  document.getElementById('dashStats').innerHTML = stats.map(s=>`
+    <div class="stat-card ${s.cls}"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-delta">${s.delta}</div></div>
+  `).join('');
+
+  // Chart
+  const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const now = new Date();
+  const chartData = [];
+  for(let i=5;i>=0;i--){
+    let d=new Date(); d.setMonth(d.getMonth()-i);
+    const mo = d.getMonth(), yr = d.getFullYear();
+    const v = DB.ventas.filter(x=>{let xd=new Date(x.fecha);return xd.getMonth()===mo&&xd.getFullYear()===yr;}).reduce((s,x)=>s+x.total,0);
+    const c = DB.compras.filter(x=>{let xd=new Date(x.fecha);return xd.getMonth()===mo&&xd.getFullYear()===yr;}).reduce((s,x)=>s+x.total,0);
+    chartData.push({label:months[mo], v, c});
+  }
+  const maxVal = Math.max(...chartData.map(d=>Math.max(d.v,d.c)),1);
+  document.getElementById('barChart').innerHTML = chartData.map(d=>`
+    <div class="bar-wrap">
+      <div style="display:flex;gap:3px;align-items:flex-end;height:100%;">
+        <div class="bar income" style="height:${Math.round(d.v/maxVal*100)}%;flex:1" title="Ventas: ${fmt(d.v)}"></div>
+        <div class="bar expense" style="height:${Math.round(d.c/maxVal*100)}%;flex:1" title="Compras: ${fmt(d.c)}"></div>
+      </div>
+      <div class="bar-label">${d.label}</div>
+    </div>
+  `).join('');
+
+  const ultimas = DB.ventas.slice(-5).reverse();
+  document.getElementById('dashVentasTable').innerHTML = ultimas.map(v=>`
+    <tr><td><strong>${v.factura}</strong></td><td>${v.cliente}</td><td>${v.fecha}</td><td>${fmt(v.total)}</td>
+    <td><span class="badge ${v.estado==='Pagado'?'badge-green':'badge-yellow'}">${v.estado}</span></td></tr>
+  `).join('') || '<tr><td colspan="5" class="empty-state">Sin ventas</td></tr>';
+}
+
+function renderVentas(){
+  document.getElementById('ventasTable').innerHTML = [...DB.ventas].reverse().map(v=>`
+    <tr><td><strong>${v.factura}</strong></td><td>${v.cliente}</td><td>${v.fecha}</td>
+    <td>${v.items.length} artículo(s)</td><td>${fmt(v.total)}</td>
+    <td><span class="badge ${v.estado==='Pagado'?'badge-green':'badge-yellow'}">${v.estado}</span></td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteRecord('ventas',${v.id},'ventasTable',renderVentas)">🗑</button></td></tr>
+  `).join('') || '<tr><td colspan="7" class="empty-state">No hay ventas registradas</td></tr>';
+}
+
+function renderInventario(){
+  document.getElementById('inventarioTable').innerHTML = DB.productos.map(p=>`
+    <tr><td><code style="color:var(--accent);font-size:12px">${p.codigo}</code></td><td><strong>${p.nombre}</strong></td>
+    <td><span class="badge badge-blue">${p.categoria}</span></td>
+    <td>${fmt(p.costo)}</td><td>${fmt(p.precio)}</td>
+    <td><span class="${p.stock<=p.stockMin?'badge badge-red':'badge badge-green'}">${p.stock} uds</span></td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteProducto(${p.id})">🗑</button></td></tr>
+  `).join('') || '<tr><td colspan="7" class="empty-state">No hay productos</td></tr>';
+}
+
+function renderStock(){
+  const total = DB.productos.length;
+  const criticos = DB.productos.filter(p=>p.stock<=p.stockMin).length;
+  const ok = total - criticos;
+  const valorTotal = DB.productos.reduce((s,p)=>s+p.stock*p.costo,0);
+  document.getElementById('stockStats').innerHTML = `
+    <div class="stat-card green"><div class="stat-label">Productos Totales</div><div class="stat-value">${total}</div><div class="stat-delta">en catálogo</div></div>
+    <div class="stat-card green"><div class="stat-label">Stock Normal</div><div class="stat-value">${ok}</div><div class="stat-delta">productos</div></div>
+    <div class="stat-card red"><div class="stat-label">Stock Crítico</div><div class="stat-value">${criticos}</div><div class="stat-delta">requieren reposición</div></div>
+    <div class="stat-card purple"><div class="stat-label">Valor en Inventario</div><div class="stat-value">${fmt(valorTotal)}</div><div class="stat-delta">costo total</div></div>
+  `;
+  document.getElementById('stockTable').innerHTML = DB.productos.map(p=>{
+    const v = p.stock*p.costo;
+    const st = p.stock<=0?'Agotado':p.stock<=p.stockMin?'Crítico':'Normal';
+    const bc = p.stock<=0?'badge-red':p.stock<=p.stockMin?'badge-yellow':'badge-green';
+    return `<tr><td><strong>${p.nombre}</strong></td><td><span class="badge badge-blue">${p.categoria}</span></td><td>${p.stock}</td><td>${p.stockMin}</td><td>${fmt(p.precio)}</td><td>${fmt(v)}</td>
+    <td><span class="badge ${bc}">${st}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="7" style="padding:20px;text-align:center;color:var(--text-muted)">Sin productos</td></tr>';
+}
+
+function renderCompras(){
+  document.getElementById('comprasTable').innerHTML = [...DB.compras].reverse().map(c=>`
+    <tr><td><strong>${c.orden}</strong></td><td>${c.proveedor}</td><td>${c.fecha}</td>
+    <td>${c.producto}</td><td>${c.cantidad} uds</td><td>${fmt(c.total)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteRecord('compras',${c.id},'comprasTable',renderCompras)">🗑</button></td></tr>
+  `).join('') || '<tr><td colspan="7" class="empty-state">No hay compras registradas</td></tr>';
+}
+
+function renderGastos(){
+  document.getElementById('gastosTable').innerHTML = [...DB.gastos].reverse().map(g=>`
+    <tr><td>${g.desc}</td><td><span class="badge badge-blue">${g.categoria}</span></td><td>${g.fecha}</td>
+    <td>${fmt(g.monto)}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteRecord('gastos',${g.id},'gastosTable',renderGastos)">🗑</button></td></tr>
+  `).join('') || '<tr><td colspan="5" class="empty-state">No hay gastos</td></tr>';
+}
+
+function renderReporte(){
+  const mes = parseInt(document.getElementById('reporteMes').value);
+  const yr = parseInt(document.getElementById('reporteAnio').value) || new Date().getFullYear();
+  const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const filter = arr => arr.filter(x=>{ let d=new Date(x.fecha); return d.getMonth()===mes && d.getFullYear()===yr; });
+  const ventas = filter(DB.ventas);
+  const compras = filter(DB.compras);
+  const gastos = filter(DB.gastos);
+  const tv = ventas.reduce((s,x)=>s+x.total,0);
+  const tc = compras.reduce((s,x)=>s+x.total,0);
+  const tg = gastos.reduce((s,x)=>s+x.monto,0);
+  const utilidad = tv - tc - tg;
+  document.getElementById('reporteStats').innerHTML = `
+    <div class="stat-card green"><div class="stat-label">Ventas — ${meses[mes]} ${yr}</div><div class="stat-value">${fmt(tv)}</div><div class="stat-delta">${ventas.length} facturas</div></div>
+    <div class="stat-card orange"><div class="stat-label">Compras — ${meses[mes]} ${yr}</div><div class="stat-value">${fmt(tc)}</div><div class="stat-delta">${compras.length} órdenes</div></div>
+    <div class="stat-card red"><div class="stat-label">Gastos — ${meses[mes]} ${yr}</div><div class="stat-value">${fmt(tg)}</div><div class="stat-delta">${gastos.length} registros</div></div>
+    <div class="stat-card ${utilidad>=0?'purple':'red'}"><div class="stat-label">Utilidad Neta</div><div class="stat-value">${fmt(utilidad)}</div><div class="stat-delta">${utilidad>=0?'✅ Ganancia':'❌ Pérdida'}</div></div>
+  `;
+  document.getElementById('reporteVentasTable').innerHTML = ventas.map(v=>`
+    <tr><td><strong>${v.factura}</strong></td><td>${v.cliente}</td><td>${v.items.length}</td><td>${fmt(v.total)}</td>
+    <td><span class="badge ${v.estado==='Pagado'?'badge-green':'badge-yellow'}">${v.estado}</span></td></tr>
+  `).join('') || '<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-muted)">Sin ventas este mes</td></tr>';
+  document.getElementById('reporteComprasTable').innerHTML = compras.map(c=>`
+    <tr><td><strong>${c.orden}</strong></td><td>${c.proveedor}</td><td>${c.producto}</td><td>${c.cantidad}</td><td>${fmt(c.total)}</td></tr>
+  `).join('') || '<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--text-muted)">Sin compras este mes</td></tr>';
+  document.getElementById('reporteGastosTable').innerHTML = gastos.map(g=>`
+    <tr><td>${g.desc}</td><td>${g.categoria}</td><td>${g.fecha}</td><td>${fmt(g.monto)}</td></tr>
+  `).join('') || '<tr><td colspan="4" style="padding:20px;text-align:center;color:var(--text-muted)">Sin gastos este mes</td></tr>';
+}
+
+// ============ SAVE FUNCS ============
+function saveVenta(){
+  const cliente = document.getElementById('v-cliente').value.trim();
+  const fecha = document.getElementById('v-fecha').value;
+  if(!cliente||!fecha){ showToast('Complete todos los campos','error'); return; }
+  const items=[];
+  document.querySelectorAll('.venta-item-row').forEach(row=>{
+    const prod=row.querySelector('.vi-prod').value;
+    const cant=parseFloat(row.querySelector('.vi-cant').value)||0;
+    const price=parseFloat(row.querySelector('.vi-price').value)||0;
+    if(prod&&cant>0) items.push({producto:prod,cantidad:cant,precio:price});
+  });
+  if(!items.length){ showToast('Agregue al menos un artículo','error'); return; }
+  const total=items.reduce((s,i)=>s+i.cantidad*i.precio,0);
+  const id = Date.now();
+  DB.ventas.push({id, factura:`FAC-${String(DB.ventas.length+1).padStart(4,'0')}`, cliente, fecha, items, total, estado:'Pagado'});
+  // descuenta stock
+  items.forEach(it=>{
+    const p = DB.productos.find(x=>x.nombre===it.producto);
+    if(p) p.stock = Math.max(0, p.stock - it.cantidad);
+  });
+  closeModal('modalVenta');
+  renderVentas(); renderDashboard(); renderStock();
+  showToast('✅ Venta registrada exitosamente');
+}
+
+function addItemVenta(){
+  const div = document.createElement('div');
+  div.className = 'venta-item-row';
+  div.innerHTML = `
+    <select class="vi-prod" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font-size:13px;width:100%" onchange="fillVentaPrice(this)">
+      <option value="">-- Producto --</option>
+      ${DB.productos.map(p=>`<option value="${p.nombre}" data-price="${p.precio}">${p.nombre}</option>`).join('')}
+    </select>
+    <input class="vi-cant" type="number" min="1" value="1" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font-size:13px;width:100%" oninput="calcVentaTotal()">
+    <input class="vi-price" type="number" placeholder="Precio" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font-size:13px;width:100%" oninput="calcVentaTotal()">
+    <button onclick="this.parentElement.remove();calcVentaTotal()" style="background:rgba(239,68,68,0.15);color:var(--danger);border:none;border-radius:8px;padding:8px 10px;cursor:pointer">✕</button>
+  `;
+  document.getElementById('ventaItems').appendChild(div);
+}
+
+function fillVentaPrice(sel){
+  const opt = sel.options[sel.selectedIndex];
+  const row = sel.parentElement;
+  row.querySelector('.vi-price').value = opt.dataset.price || '';
+  calcVentaTotal();
+}
+
+function calcVentaTotal(){
+  let total=0;
+  document.querySelectorAll('.venta-item-row').forEach(row=>{
+    total += (parseFloat(row.querySelector('.vi-cant').value)||0) * (parseFloat(row.querySelector('.vi-price').value)||0);
+  });
+  document.getElementById('ventaTotal').textContent = fmt(total);
+}
+
+function saveProducto(){
+  const codigo = document.getElementById('p-codigo').value.trim();
+  const nombre = document.getElementById('p-nombre').value.trim();
+  const costo = parseFloat(document.getElementById('p-costo').value)||0;
+  const precio = parseFloat(document.getElementById('p-precio').value)||0;
+  const stock = parseInt(document.getElementById('p-stock').value)||0;
+  const stockMin = parseInt(document.getElementById('p-stockmin').value)||5;
+  const categoria = document.getElementById('p-cat').value;
+  if(!codigo||!nombre){ showToast('Complete nombre y código','error'); return; }
+  DB.productos.push({id:Date.now(),codigo,nombre,categoria,costo,precio,stock,stockMin});
+  closeModal('modalProducto');
+  renderInventario(); renderStock();
+  document.getElementById('p-codigo').value=''; document.getElementById('p-nombre').value='';
+  document.getElementById('p-costo').value=''; document.getElementById('p-precio').value='';
+  showToast('✅ Producto agregado');
+}
+
+function populateProductoSelect(){
+  const sel = document.getElementById('c-producto');
+  sel.innerHTML = '<option value="">-- Seleccionar --</option>' + DB.productos.map(p=>`<option value="${p.nombre}" data-costo="${p.costo}">${p.nombre}</option>`).join('');
+}
+
+function calcCompra(){
+  const cant = parseFloat(document.getElementById('c-cantidad').value)||0;
+  const precio = parseFloat(document.getElementById('c-precio').value)||0;
+  document.getElementById('compraTotal').textContent = fmt(cant*precio);
+}
+
+function saveCompra(){
+  const proveedor = document.getElementById('c-proveedor').value.trim();
+  const fecha = document.getElementById('c-fecha').value;
+  const prodSel = document.getElementById('c-producto');
+  const producto = prodSel.value;
+  const cantidad = parseFloat(document.getElementById('c-cantidad').value)||0;
+  const precioUnit = parseFloat(document.getElementById('c-precio').value)||0;
+  if(!proveedor||!fecha||!producto||!cantidad){ showToast('Complete todos los campos','error'); return; }
+  const total = cantidad * precioUnit;
+  DB.compras.push({id:Date.now(), orden:`ORD-${String(DB.compras.length+1).padStart(4,'0')}`, proveedor, fecha, producto, cantidad, precioUnit, total});
+  const p = DB.productos.find(x=>x.nombre===producto);
+  if(p) p.stock += cantidad;
+  closeModal('modalCompra');
+  renderCompras(); renderDashboard(); renderStock();
+  showToast('✅ Compra registrada');
+}
+
+function saveGasto(){
+  const desc = document.getElementById('g-desc').value.trim();
+  const categoria = document.getElementById('g-cat').value;
+  const fecha = document.getElementById('g-fecha').value;
+  const monto = parseFloat(document.getElementById('g-monto').value)||0;
+  if(!desc||!fecha||!monto){ showToast('Complete todos los campos','error'); return; }
+  DB.gastos.push({id:Date.now(), desc, categoria, fecha, monto});
+  closeModal('modalGasto');
+  renderGastos(); renderDashboard();
+  document.getElementById('g-desc').value=''; document.getElementById('g-monto').value='';
+  showToast('✅ Gasto registrado');
+}
+
+function deleteRecord(collection, id, tableId, rerender){
+  DB[collection] = DB[collection].filter(x=>x.id!==id);
+  rerender(); renderDashboard();
+  showToast('Registro eliminado');
+}
+function deleteProducto(id){
+  DB.productos = DB.productos.filter(x=>x.id!==id);
+  renderInventario(); renderStock();
+  showToast('Producto eliminado');
+}
+
+function filterTable(tableId, query){
+  const rows = document.getElementById(tableId).querySelectorAll('tr');
+  rows.forEach(r=>{ r.style.display = r.textContent.toLowerCase().includes(query.toLowerCase())?'':'none'; });
+}
+
+function showToast(msg, type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+(type==='error'?'error':'success');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.className='',3000);
+}
+
+// ============ PRINT PREVIEW ============
+function getPrintData() {
+  const mes = parseInt(document.getElementById('reporteMes').value);
+  const yr = parseInt(document.getElementById('reporteAnio').value) || new Date().getFullYear();
+  const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const filter = arr => arr.filter(x=>{ let d=new Date(x.fecha); return d.getMonth()===mes && d.getFullYear()===yr; });
+  return {
+    mes, yr, label: `${meses[mes]} ${yr}`,
+    ventas: filter(DB.ventas),
+    compras: filter(DB.compras),
+    gastos: filter(DB.gastos),
+  };
+}
+
+function paperHeader(titulo, periodo) {
+  const now = new Date().toLocaleDateString('es-DO',{day:'2-digit',month:'long',year:'numeric'});
+  return `
+    <div class="paper-header">
+      <div>
+        <div class="paper-logo">Sis<span>Factura</span> Pro</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px;">Sistema de Facturación Empresarial</div>
+      </div>
+      <div class="paper-meta">
+        <strong>${titulo}</strong><br>
+        Período: ${periodo}<br>
+        Fecha de generación: ${now}<br>
+        Generado por: Admin
+      </div>
+    </div>`;
+}
+
+function buildVentasPaper(data) {
+  const tv = data.ventas.reduce((s,x)=>s+x.total,0);
+  const pagadas = data.ventas.filter(x=>x.estado==='Pagado').reduce((s,x)=>s+x.total,0);
+  const rows = data.ventas.length ? data.ventas.map((v,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${v.factura}</strong></td>
+      <td>${v.cliente}</td>
+      <td>${v.fecha}</td>
+      <td>${v.items.map(it=>`${it.producto} (x${it.cantidad})`).join(', ')}</td>
+      <td style="text-align:right">${fmt(v.total)}</td>
+      <td><span style="background:${v.estado==='Pagado'?'#dcfce7':'#fef9c3'};color:${v.estado==='Pagado'?'#166534':'#854d0e'};padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700">${v.estado}</span></td>
+    </tr>`).join('') + `<tr class="paper-total-row"><td colspan="5"><strong>TOTAL DEL PERÍODO</strong></td><td style="text-align:right"><strong>${fmt(tv)}</strong></td><td></td></tr>`
+    : `<tr><td colspan="7"><div class="no-data-paper">No se registraron ventas en este período</div></td></tr>`;
+  return `
+    ${paperHeader('INFORME DE VENTAS', data.label)}
+    <div class="paper-title">Informe de Ventas</div>
+    <div class="paper-period">Período correspondiente a: ${data.label}</div>
+    <div class="paper-summary">
+      <div class="paper-stat"><div class="paper-stat-label">Total Facturas</div><div class="paper-stat-value">${data.ventas.length}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Monto Total</div><div class="paper-stat-value">${fmt(tv)}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Pagado</div><div class="paper-stat-value">${fmt(pagadas)}</div></div>
+      <div class="paper-stat highlight"><div class="paper-stat-label">Pendiente</div><div class="paper-stat-value">${fmt(tv-pagadas)}</div></div>
+    </div>
+    <div class="paper-section">
+      <div class="paper-section-title">Detalle de Ventas</div>
+      <table><thead><tr><th>#</th><th>Factura</th><th>Cliente</th><th>Fecha</th><th>Artículos</th><th style="text-align:right">Total</th><th>Estado</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>
+    ${paperFooter()}`;
+}
+
+function buildComprasPaper(data) {
+  const tc = data.compras.reduce((s,x)=>s+x.total,0);
+  const rows = data.compras.length ? data.compras.map((c,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${c.orden}</strong></td>
+      <td>${c.proveedor}</td>
+      <td>${c.fecha}</td>
+      <td>${c.producto}</td>
+      <td style="text-align:center">${c.cantidad}</td>
+      <td style="text-align:right">${fmt(c.precioUnit)}</td>
+      <td style="text-align:right">${fmt(c.total)}</td>
+    </tr>`).join('') + `<tr class="paper-total-row"><td colspan="7"><strong>TOTAL DEL PERÍODO</strong></td><td style="text-align:right"><strong>${fmt(tc)}</strong></td></tr>`
+    : `<tr><td colspan="8"><div class="no-data-paper">No se registraron compras en este período</div></td></tr>`;
+  return `
+    ${paperHeader('INFORME DE COMPRAS', data.label)}
+    <div class="paper-title">Informe de Compras</div>
+    <div class="paper-period">Período correspondiente a: ${data.label}</div>
+    <div class="paper-summary">
+      <div class="paper-stat"><div class="paper-stat-label">Total Órdenes</div><div class="paper-stat-value">${data.compras.length}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Productos Distintos</div><div class="paper-stat-value">${new Set(data.compras.map(x=>x.producto)).size}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Unidades Totales</div><div class="paper-stat-value">${data.compras.reduce((s,x)=>s+x.cantidad,0)}</div></div>
+      <div class="paper-stat highlight"><div class="paper-stat-label">Inversión Total</div><div class="paper-stat-value">${fmt(tc)}</div></div>
+    </div>
+    <div class="paper-section">
+      <div class="paper-section-title">Detalle de Compras</div>
+      <table><thead><tr><th>#</th><th>Orden</th><th>Proveedor</th><th>Fecha</th><th>Producto</th><th style="text-align:center">Cant.</th><th style="text-align:right">P/Unit</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>
+    ${paperFooter()}`;
+}
+
+function buildGastosPaper(data) {
+  const tg = data.gastos.reduce((s,x)=>s+x.monto,0);
+  // group by categoria
+  const cats = {};
+  data.gastos.forEach(g=>{ cats[g.categoria]=(cats[g.categoria]||0)+g.monto; });
+  const catRows = Object.entries(cats).map(([k,v])=>`<tr><td>${k}</td><td style="text-align:right">${fmt(v)}</td><td style="text-align:right">${tg?Math.round(v/tg*100):0}%</td></tr>`).join('');
+  const rows = data.gastos.length ? data.gastos.map((g,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${g.fecha}</td>
+      <td>${g.desc}</td>
+      <td><span style="background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">${g.categoria}</span></td>
+      <td style="text-align:right">${fmt(g.monto)}</td>
+    </tr>`).join('') + `<tr class="paper-total-row"><td colspan="4"><strong>TOTAL DEL PERÍODO</strong></td><td style="text-align:right"><strong>${fmt(tg)}</strong></td></tr>`
+    : `<tr><td colspan="5"><div class="no-data-paper">No se registraron gastos en este período</div></td></tr>`;
+  return `
+    ${paperHeader('INFORME DE GASTOS', data.label)}
+    <div class="paper-title">Informe de Gastos</div>
+    <div class="paper-period">Período correspondiente a: ${data.label}</div>
+    <div class="paper-summary">
+      <div class="paper-stat"><div class="paper-stat-label">Total Registros</div><div class="paper-stat-value">${data.gastos.length}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Categorías</div><div class="paper-stat-value">${Object.keys(cats).length}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Gasto Mayor</div><div class="paper-stat-value">${fmt(Math.max(0,...data.gastos.map(x=>x.monto)))}</div></div>
+      <div class="paper-stat highlight"><div class="paper-stat-label">Total Gastos</div><div class="paper-stat-value">${fmt(tg)}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:24px;">
+      <div class="paper-section" style="margin-bottom:0">
+        <div class="paper-section-title">Detalle de Gastos</div>
+        <table><thead><tr><th>#</th><th>Fecha</th><th>Descripción</th><th>Categoría</th><th style="text-align:right">Monto</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>
+      <div class="paper-section" style="margin-bottom:0">
+        <div class="paper-section-title">Por Categoría</div>
+        <table><thead><tr><th>Categoría</th><th style="text-align:right">Monto</th><th style="text-align:right">%</th></tr></thead>
+        <tbody>${catRows||'<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:12px">Sin datos</td></tr>'}</tbody></table>
+      </div>
+    </div>
+    ${paperFooter()}`;
+}
+
+function buildCompletoPaper(data) {
+  const tv = data.ventas.reduce((s,x)=>s+x.total,0);
+  const tc = data.compras.reduce((s,x)=>s+x.total,0);
+  const tg = data.gastos.reduce((s,x)=>s+x.monto,0);
+  const util = tv - tc - tg;
+  const vRows = data.ventas.map((v,i)=>`<tr><td>${v.factura}</td><td>${v.cliente}</td><td>${v.fecha}</td><td style="text-align:right">${fmt(v.total)}</td></tr>`).join('') ||
+    '<tr><td colspan="4"><div class="no-data-paper" style="padding:10px">Sin ventas</div></td></tr>';
+  const cRows = data.compras.map((c,i)=>`<tr><td>${c.orden}</td><td>${c.proveedor}</td><td>${c.producto}</td><td style="text-align:right">${fmt(c.total)}</td></tr>`).join('') ||
+    '<tr><td colspan="4"><div class="no-data-paper" style="padding:10px">Sin compras</div></td></tr>';
+  const gRows = data.gastos.map((g,i)=>`<tr><td>${g.desc}</td><td>${g.categoria}</td><td>${g.fecha}</td><td style="text-align:right">${fmt(g.monto)}</td></tr>`).join('') ||
+    '<tr><td colspan="4"><div class="no-data-paper" style="padding:10px">Sin gastos</div></td></tr>';
+  return `
+    ${paperHeader('INFORME MENSUAL COMPLETO', data.label)}
+    <div class="paper-title">Informe Mensual Completo</div>
+    <div class="paper-period">Período correspondiente a: ${data.label}</div>
+    <div class="paper-summary">
+      <div class="paper-stat"><div class="paper-stat-label">Ventas</div><div class="paper-stat-value">${fmt(tv)}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Compras</div><div class="paper-stat-value">${fmt(tc)}</div></div>
+      <div class="paper-stat"><div class="paper-stat-label">Gastos</div><div class="paper-stat-value">${fmt(tg)}</div></div>
+      <div class="paper-stat highlight"><div class="paper-stat-label">Utilidad Neta</div><div class="paper-stat-value" style="color:${util>=0?'#00d4aa':'#ef4444'}">${fmt(util)}</div></div>
+    </div>
+    <div class="paper-section">
+      <div class="paper-section-title">📈 Ventas del Mes (${data.ventas.length} registros)</div>
+      <table><thead><tr><th>Factura</th><th>Cliente</th><th>Fecha</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${vRows}<tr class="paper-total-row"><td colspan="3"><strong>SUBTOTAL VENTAS</strong></td><td style="text-align:right"><strong>${fmt(tv)}</strong></td></tr></tbody></table>
+    </div>
+    <div class="paper-section">
+      <div class="paper-section-title">🛒 Compras del Mes (${data.compras.length} registros)</div>
+      <table><thead><tr><th>Orden</th><th>Proveedor</th><th>Producto</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${cRows}<tr class="paper-total-row"><td colspan="3"><strong>SUBTOTAL COMPRAS</strong></td><td style="text-align:right"><strong>${fmt(tc)}</strong></td></tr></tbody></table>
+    </div>
+    <div class="paper-section">
+      <div class="paper-section-title">💸 Gastos del Mes (${data.gastos.length} registros)</div>
+      <table><thead><tr><th>Descripción</th><th>Categoría</th><th>Fecha</th><th style="text-align:right">Monto</th></tr></thead>
+      <tbody>${gRows}<tr class="paper-total-row"><td colspan="3"><strong>SUBTOTAL GASTOS</strong></td><td style="text-align:right"><strong>${fmt(tg)}</strong></td></tr></tbody></table>
+    </div>
+    <div style="background:${util>=0?'#f0fdf4':'#fef2f2'};border:2px solid ${util>=0?'#22c55e':'#ef4444'};border-radius:12px;padding:20px;display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+      <div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${util>=0?'#166534':'#991b1b'}">RESULTADO NETO DEL PERÍODO</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px;">Ventas (${fmt(tv)}) − Compras (${fmt(tc)}) − Gastos (${fmt(tg)})</div>
+      </div>
+      <div style="font-family:'DM Serif Display';font-size:36px;font-weight:700;color:${util>=0?'#16a34a':'#dc2626'}">${fmt(util)}</div>
+    </div>
+    ${paperFooter()}`;
+}
+
+function paperFooter() {
+  return `
+    <div class="paper-footer">
+      <div>SisFactura Pro — Sistema de Facturación Empresarial</div>
+      <div class="paper-sig" style="display:inline-block">
+        <div class="paper-sig-line"></div>
+        <div class="paper-sig-label">Autorizado por</div>
+      </div>
+      <div style="text-align:right">Documento generado automáticamente<br>No requiere firma digital</div>
+    </div>`;
+}
+
+const PRINT_TITLES = {
+  ventas: 'Vista Previa — Informe de Ventas',
+  compras: 'Vista Previa — Informe de Compras',
+  gastos: 'Vista Previa — Informe de Gastos',
+  completo: 'Vista Previa — Informe Mensual Completo'
+};
+
+function openPrintPreview(tipo) {
+  const data = getPrintData();
+  let html = '';
+  if(tipo==='ventas') html = buildVentasPaper(data);
+  else if(tipo==='compras') html = buildComprasPaper(data);
+  else if(tipo==='gastos') html = buildGastosPaper(data);
+  else html = buildCompletoPaper(data);
+  document.getElementById('printToolbarTitle').textContent = PRINT_TITLES[tipo] || 'Vista Previa';
+  document.getElementById('printPaperContent').innerHTML = html;
+  document.getElementById('printPaperContent').dataset.tipo = tipo;
+  document.getElementById('printPreviewModal').classList.add('open');
+}
+
+function closePrintPreview() {
+  document.getElementById('printPreviewModal').classList.remove('open');
+}
+
+function doPrint() {
+  const content = document.getElementById('printPaperContent').innerHTML;
+  const win = window.open('','_blank','width=900,height=700');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>SisFactura Pro — Informe</title>
+    
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box}
+      body{font-family:'DM Sans',sans-serif;background:#fff;color:#1a1a2e;padding:40px}
+      .paper-header{border-bottom:3px solid #1a2235;padding-bottom:20px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:flex-start}
+      .paper-logo{font-family:'DM Serif Display';font-size:26px;color:#0a0f1e}.paper-logo span{color:#00b894}
+      .paper-meta{text-align:right;font-size:11px;color:#64748b;line-height:1.8}.paper-meta strong{color:#1a1a2e;font-size:13px}
+      .paper-title{font-family:'DM Serif Display';font-size:20px;color:#1a1a2e;margin-bottom:4px}
+      .paper-period{font-size:12px;color:#64748b;margin-bottom:24px;font-weight:500;letter-spacing:0.04em}
+      .paper-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:28px}
+      .paper-stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center}
+      .paper-stat-label{font-size:9px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.08em}
+      .paper-stat-value{font-family:'DM Serif Display';font-size:18px;color:#0f172a;margin-top:3px}
+      .paper-stat.highlight{background:#0a0f1e;border-color:#0a0f1e}
+      .paper-stat.highlight .paper-stat-label{color:#64748b}.paper-stat.highlight .paper-stat-value{color:#00d4aa}
+      .paper-section{margin-bottom:24px}
+      .paper-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#64748b;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:12px}
+      table{width:100%;border-collapse:collapse;font-size:12px}
+      thead th{background:#f1f5f9;padding:8px 10px;text-align:left;font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.06em;border-bottom:2px solid #e2e8f0}
+      tbody tr{border-bottom:1px solid #f1f5f9}tbody tr:last-child{border-bottom:none}
+      tbody td{padding:8px 10px;color:#334155}tbody tr:nth-child(even){background:#fafbfc}
+      .paper-total-row{background:#0a0f1e !important}.paper-total-row td{color:#fff !important;font-weight:700;padding:10px !important}
+      .paper-total-row td:last-child{color:#00d4aa !important;font-size:13px}
+      .paper-footer{margin-top:36px;padding-top:16px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:10px;color:#94a3b8}
+      .paper-sig{text-align:center;display:inline-block}.paper-sig-line{width:140px;border-top:1px solid #94a3b8;margin:24px auto 4px}.paper-sig-label{font-size:10px;color:#64748b}
+      .no-data-paper{text-align:center;padding:16px;color:#94a3b8;font-size:12px;border:1px dashed #e2e8f0;border-radius:6px}
+      @media print{body{padding:0}@page{margin:20mm}}
+    </style>
+  </head><body>${content}</body></html>`);
+  win.document.close();
+  setTimeout(()=>win.print(),600);
+}
+document.getElementById('dateDisplay').textContent = new Date().toLocaleDateString('es-DO',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+// Populate year selector
+(function(){
+  const sel = document.getElementById('reporteAnio');
+  const yr = new Date().getFullYear();
+  for(let y=yr;y>=yr-5;y--){
+    const opt = document.createElement('option');
+    opt.value=y; opt.textContent=y; if(y===yr) opt.selected=true;
+    sel.appendChild(opt);
+  }
+})();
+document.getElementById('reporteMes').value = new Date().getMonth();
+initData();
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+document.getElementById('printPreviewModal').addEventListener('click',e=>{ if(e.target===document.getElementById('printPreviewModal')) closePrintPreview(); });
+<!-- PWA: Install banner & Service Worker -->
+<div id="installBanner" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:10000;background:#111827;border:1px solid #00d4aa;border-radius:16px;padding:16px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.6);display:none;align-items:center;gap:16px;min-width:360px;max-width:520px;">
+  <div style="font-size:36px">📲</div>
+  <div style="flex:1">
+    <div style="font-weight:700;font-size:15px;color:#e8edf5">Instalar SisFactura Pro</div>
+    <div style="font-size:12px;color:#64748b;margin-top:2px">Instala la app en tu escritorio para acceso rápido</div>
+  </div>
+  <button id="installBtn" style="background:#00d4aa;color:#000;border:none;border-radius:10px;padding:10px 18px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;">Instalar</button>
+  <button onclick="document.getElementById('installBanner').style.display='none'" style="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:0 4px;">✕</button>
+</div>
+
+<div id="offlineBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:10001;background:#ef4444;color:#fff;text-align:center;padding:10px;font-size:13px;font-weight:600;">
+  ⚠️ Sin conexión a internet — SisFactura Pro requiere internet para funcionar
+</div>
+
+<script>
+// ── Service Worker Registration ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('[SisFactura] SW registrado:', reg.scope))
+      .catch(err => console.warn('[SisFactura] SW error:', err));
+  });
+}
+
+// ── PWA Install Prompt ──
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('installBanner');
+  banner.style.display = 'flex';
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  console.log('[SisFactura] Install outcome:', outcome);
+  deferredPrompt = null;
+  document.getElementById('installBanner').style.display = 'none';
+  if (outcome === 'accepted') showToast('✅ SisFactura Pro instalada en tu escritorio');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').style.display = 'none';
+  showToast('🎉 App instalada exitosamente en el escritorio');
+});
+
+// ══════════════════════════════════════════════════════
+// EXPORTAR INVENTARIO A EXCEL (.xlsx) — Sin librerías externas
+// ══════════════════════════════════════════════════════
+function exportarInventarioExcel() {
+  // ── 1. Calcular entradas y salidas por producto ──
+  const entradas = {}; // nombre → {cantidad, monto}
+  const salidas  = {}; // nombre → {cantidad, monto}
+
+  DB.compras.forEach(c => {
+    if (!entradas[c.producto]) entradas[c.producto] = {cantidad:0, monto:0};
+    entradas[c.producto].cantidad += c.cantidad;
+    entradas[c.producto].monto   += c.total;
+  });
+
+  DB.ventas.forEach(v => {
+    v.items.forEach(it => {
+      if (!salidas[it.producto]) salidas[it.producto] = {cantidad:0, monto:0};
+      salidas[it.producto].cantidad += it.cantidad;
+      salidas[it.producto].monto   += it.cantidad * it.precio;
+    });
+  });
+
+  // ── 2. Construir filas ──
+  const fechaHoy = new Date().toLocaleDateString('es-DO');
+
+  const cabecera = [
+    'Código','Producto','Categoría',
+    'Precio Costo (RD$)','Precio Venta (RD$)',
+    'Entradas (Uds)','Monto Entradas (RD$)',
+    'Salidas (Uds)','Monto Salidas (RD$)',
+    'Stock Físico Actual','Stock Mínimo',
+    'Valor en Inventario (RD$)','Estado'
+  ];
+
+  const filas = DB.productos.map(p => {
+    const ent = entradas[p.nombre] || {cantidad:0, monto:0};
+    const sal = salidas[p.nombre]  || {cantidad:0, monto:0};
+    const estado = p.stock <= 0 ? 'AGOTADO' : p.stock <= p.stockMin ? 'CRÍTICO' : 'NORMAL';
+    return [
+      p.codigo, p.nombre, p.categoria,
+      p.costo, p.precio,
+      ent.cantidad, ent.monto,
+      sal.cantidad, sal.monto,
+      p.stock, p.stockMin,
+      p.stock * p.costo, estado
+    ];
+  });
+
+  // Fila de totales
+  const totales = [
+    '','TOTALES','',
+    '', '',
+    filas.reduce((s,r)=>s+r[5],0),  filas.reduce((s,r)=>s+r[6],0),
+    filas.reduce((s,r)=>s+r[7],0),  filas.reduce((s,r)=>s+r[8],0),
+    filas.reduce((s,r)=>s+r[9],0),  '',
+    filas.reduce((s,r)=>s+r[11],0), ''
+  ];
+
+  // ── 3. Generar XML del archivo XLSX (formato SpreadsheetML) ──
+  const toXml = v => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  const esNumero = v => typeof v === 'number';
+
+  const generarFila = (celdas, esEncabezado=false, esTotales=false) =>
+    '<Row>' + celdas.map(v => {
+      const estilo = esEncabezado ? ' ss:StyleID="encabezado"' : esTotales ? ' ss:StyleID="totales"' : (esNumero(v) ? ' ss:StyleID="numero"' : '');
+      const tipo = esNumero(v) ? 'Number' : 'String';
+      return `<Cell${estilo}><Data ss:Type="${tipo}">${toXml(v)}</Data></Cell>`;
+    }).join('') + '</Row>\n';
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:x="urn:schemas-microsoft-com:office:excel">
+  <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
+    <Title>Inventario SisFactura Pro</Title>
+    <Created>${fechaHoy}</Created>
+  </DocumentProperties>
+  <Styles>
+    <Style ss:ID="Default"><Font ss:FontName="Calibri" ss:Size="11"/></Style>
+    <Style ss:ID="titulo">
+      <Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0a0f1e" ss:Pattern="Solid"/>
+      <Alignment ss:Horizontal="Center"/>
+    </Style>
+    <Style ss:ID="encabezado">
+      <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#00a884" ss:Pattern="Solid"/>
+      <Alignment ss:Horizontal="Center" ss:WrapText="1"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#FFFFFF"/>
+      </Borders>
+    </Style>
+    <Style ss:ID="numero">
+      <NumberFormat ss:Format="#,##0.00"/>
+      <Alignment ss:Horizontal="Right"/>
+    </Style>
+    <Style ss:ID="totales">
+      <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1"/>
+      <Interior ss:Color="#e8f5e9" ss:Pattern="Solid"/>
+      <NumberFormat ss:Format="#,##0.00"/>
+      <Alignment ss:Horizontal="Right"/>
+      <Borders>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#00a884"/>
+      </Borders>
+    </Style>
+  </Styles>
+  <Worksheet ss:Name="Inventario">
+    <Table ss:DefaultColumnWidth="100">
+      <Column ss:Width="80"/>
+      <Column ss:Width="180"/>
+      <Column ss:Width="100"/>
+      <Column ss:Width="110"/>
+      <Column ss:Width="110"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="130"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="130"/>
+      <Column ss:Width="110"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="140"/>
+      <Column ss:Width="90"/>
+      <Row ss:AutoFitHeight="1">
+        <Cell ss:MergeAcross="12" ss:StyleID="titulo"><Data ss:Type="String">INVENTARIO SISFACTURA PRO — ${fechaHoy}</Data></Cell>
+      </Row>
+      ${generarFila(cabecera, true)}
+      ${filas.map(f => generarFila(f)).join('')}
+      ${generarFila(totales, false, true)}
+    </Table>
+  </Worksheet>
+</Workbook>`;
+
+  // ── 4. Descargar el archivo ──
+  const blob = new Blob([xml], {type:'application/vnd.ms-excel;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `Inventario_SisFactura_${fechaHoy.replace(/\//g,'-')}.xls`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📊 Inventario exportado a Excel correctamente');
+}
+
+// ── Online/Offline Detection ──
+function updateOnlineStatus() {
+  const banner = document.getElementById('offlineBanner');
+  if (!navigator.onLine) {
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+</script>
+</body>
+</html>
